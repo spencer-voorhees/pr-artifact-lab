@@ -1,29 +1,75 @@
-# Wake · PR artifact lab
+# How Wake builds its pull request artifacts
 
-Can you review a 1,686-row timetable migration without reading the diff? Can you tell which passengers a one-line date check leaves behind?
+Start with [the timetable rewrite](https://github.com/spencer-voorhees/pr-artifact-lab/pull/1) or [the midnight regression](https://github.com/spencer-voorhees/pr-artifact-lab/pull/2). Both PRs compare an independent change to the same base. This branch contains the recipes, so the app diffs contain only the work under review.
 
-Wake is a fictional ferry board at Pier 8. The two open pull requests start from the same small application. Each has its own **Artifacts** tab with working examples. They are independent demonstrations and are meant to stay open.
+## Pick a question first
 
-| Start here | What to try |
-| --- | --- |
-| [1 · Explore the new departure board](https://github.com/spencer-voorhees/pr-artifact-lab/pull/1) | Filter for Glass Island, compare the phone layouts, then check whether the new schedule rules lost a sailing. |
-| [2 · Find the missing night boats](https://github.com/spencer-voorhees/pr-artifact-lab/pull/2) | Set the clock to Sunday at 23:50. Count the missing departures and see where the one-hour window ends. |
+| Question | Evidence | How it was made |
+| --- | --- | --- |
+| How much of this large diff affects passengers? | [Change map](https://github.com/spencer-voorhees/pr-artifact-lab/pull/1/artifacts/3) | Group Git line counts by concern, then pair each CSV record with exactly one generated sailing. Select a route and weekday to inspect the times. |
+| What actually moved on screen? | [Visual comparison](https://github.com/spencer-voorhees/pr-artifact-lab/pull/1/artifacts/2) | Capture both builds with Playwright in three states at two widths. Package all twelve images in one HTML document. |
+| Can I try the behavior myself? | [Board playground](https://github.com/spencer-voorhees/pr-artifact-lab/pull/1/artifacts/1) | Bundle the PR’s real app entry point, data and CSS. Three shortcuts set the same controls a passenger would use. |
+| Can I repeat the checks? | [Passenger checks](https://github.com/spencer-voorhees/pr-artifact-lab/pull/1/artifacts/4) | Combine Node and browser results in Markdown and attach a captured screen. |
+| Where does a small logic fix matter? | [Midnight replay](https://github.com/spencer-voorhees/pr-artifact-lab/pull/2/artifacts/2) | Record both functions at every minute from 23:00 through 00:59 on all seven nights. Display the recorded rows beside the independently expected ones. |
+| What happened on the previous commit? | [Weekly regression report](https://github.com/spencer-voorhees/pr-artifact-lab/pull/2/artifacts/1) | Compare all 10,080 start minutes to a backward index of each sailing. Publish under the same name at the failing and passing commits. |
+| How can I see the failure quickly? | [Reproduction and video](https://github.com/spencer-voorhees/pr-artifact-lab/pull/2/artifacts/3) | Pair six synchronized screenshots, caption the steps, encode with FFmpeg and attach the video to Markdown. |
 
-Sign in and enable **Pull Request Artifacts** under your GitHub profile’s **Feature preview** menu if the tab is hidden. Select **Preview** if GitHub shows HTML source. The interactive reports keep their data and scripts inside the document.
+The line counts measure diff size. The timetable comparison checks data parity. The time-window check tests behavior. Only the last one catches the midnight defect.
 
-## Run the sample
+## Build locally
 
-Use Node.js 22 or newer and Python 3. No npm packages are needed for the app.
+Use a complete clone, Node.js 22 or newer, npm, Git, tar and FFmpeg with libx264. These commands run code from the indicated Git revisions. Use trusted snapshots. The recipes were tested on macOS with Chromium and WebKit. Font rendering and browser controls can vary across hosts.
 
 ```sh
-npm test
-npm start
+git clone -b review-kit https://github.com/spencer-voorhees/pr-artifact-lab.git
+cd pr-artifact-lab
+npm ci
+npx playwright install chromium webkit
+
+node build-board.mjs origin/main origin/demo/departure-board
+node build-night.mjs origin/main origin/fix/midnight
+board=out/$(git rev-parse origin/demo/departure-board | cut -c1-7)
+night=out/$(git rev-parse origin/fix/midnight | cut -c1-7)
+node verify.mjs "$board" "$night"
+node gallery.mjs "$board" "$night"
 ```
 
-Open [localhost:4173](http://localhost:4173). The clock starts at 08:10 on Monday. The same seven-day timetable repeats indefinitely. A departure is visible from 59 minutes before it leaves through its scheduled minute. All times are local wall-clock minutes. This sample has no dates, daylight-saving changes, disruptions, or live feeds.
+Open **out/Wake.html** to explore the four interactive reports and the video offline. Each output folder also contains the Markdown reports, screenshots and raw browser results. The verification script exercises the HTML documents inside frames with scripts enabled and network requests blocked.
 
-## Build your own evidence
+To reproduce the failing version of the regression report, run `node week.mjs origin/main ef606bd`. The fixed report is in the output folder for `bd6912f`. The baseline is `53b25cc`.
 
-The [review kit](https://github.com/spencer-voorhees/pr-artifact-lab/tree/review-kit) contains the report generators and publishing instructions. Keeping them on a separate branch leaves the two app diffs easy to inspect. Each report records its source revision. A new push calls for new evidence.
+## Publish to a PR you control
 
-See GitHub’s [pull request artifact reference](https://docs.github.com/en/pull-requests/reference/pull-request-artifacts) and [REST API](https://docs.github.com/en/rest/pulls/artifacts) for the preview’s supported formats, commit associations and version history.
+GitHub’s public preview supports Markdown and self-contained HTML. Open your profile’s **Feature preview** menu and enable **Pull Request Artifacts** if needed. For the CLI examples, use an authenticated GitHub CLI with the [official extension](https://github.com/github/gh-pr-artifact).
+
+Set `repo` and `pr` to a repository and PR you can write to. Use the **actual full commit ID you tested**. The examples below assume the same board commit was pushed to that PR. When adapting the recipes, update the fixture, file classifications, scenarios and narrative to match the change.
+
+```sh
+gh extension install github/gh-pr-artifact
+repo=OWNER/REPOSITORY
+pr=1
+tested=$(git rev-parse origin/demo/departure-board)
+current=$(gh pr view "$pr" -R "$repo" --json headRefOid --jq .headRefOid)
+if [ "$tested" = "$current" ]; then
+  gh pr-artifact publish "$pr" -R "$repo" --commit "$tested" \
+    "$board/board.html#Board playground" \
+    "$board/comparison.html#Visual comparison" \
+    "$board/change-map.html#Change map"
+  gh pr-artifact publish "$pr" -R "$repo" --commit "$tested" \
+    "$board/review.md#Passenger checks" --attach "$board/glass-island.png"
+fi
+gh pr-artifact list "$pr" -R "$repo" --json name,url,commitOid
+```
+
+The night demo publishes `midnight.html`, `week.md` and `repro.md` against the fix commit. For the last document, supply both `--attach "$night/rollover.png"` and `--attach "$night/midnight.mp4"`. Each new version uses the same artifact name and type.
+
+## Inspect the version history
+
+```sh
+gh pr-artifact view https://github.com/spencer-voorhees/pr-artifact-lab/pull/2/artifacts/1 \
+  --json versions --jq '.versions[] | [.version, .commitOid, .body[0:100]]'
+```
+
+By default GitHub lists evidence for the current head, with a fallback for unassociated reports. A new push can hide an earlier commit’s report until you publish a new version. Pin the evidence, regenerate it for changed commits and verify the association on readback.
+
+See GitHub’s [artifact reference](https://docs.github.com/en/pull-requests/reference/pull-request-artifacts) and [REST API](https://docs.github.com/en/rest/pulls/artifacts) for current preview behavior.
