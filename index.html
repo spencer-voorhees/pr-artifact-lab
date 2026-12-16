@@ -3,34 +3,53 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Wake · Pier 8 departures</title>
+    <title>Wake · Departures from Pier 8</title>
     <link rel="stylesheet" href="./app.css" />
   </head>
   <body>
-    <header><strong>≈ &nbsp; WAKE</strong><span>Ferry services</span></header>
+    <header>
+      <div class="bar">
+        <div class="brand">
+          <svg
+            aria-hidden="true"
+            width="39"
+            height="30"
+            viewBox="0 0 39 30"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="5"
+          >
+            <path d="M1 13L9 5L19 13L29 5L37 13 M1 25L9 17L19 25L29 17L37 25" /></svg
+          >Wake
+        </div>
+        <div class="terminal">Pier 8 &nbsp; / &nbsp; Central Ferry Terminal</div>
+        <div class="controls" aria-label="Timetable controls">
+          <select aria-label="Day" id="day"></select>
+          <input aria-label="Time" id="time" type="time" value="08:10" required />
+        </div>
+      </div>
+    </header>
     <main>
-      <h1>Pier 8 departures</h1>
-      <p>Ferries leaving in the next 60 minutes. All times are local.</p>
-      <form onsubmit="return false;">
-        <label
-          >Day
-          <select id="day"></select
-        ></label>
-        <label>Time <input id="time" type="time" value="08:10" required /></label>
-      </form>
-      <div class="summary" role="status"></div>
-      <table>
-        <thead>
-          <tr>
-            <th>Leaves</th>
-            <th>Destination</th>
-            <th>Gate</th>
-            <th>Wait</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-      <footer>Wake • Sample weekly timetable</footer>
+      <div class="title">
+        <div>
+          <div class="kicker">FROM PIER 8</div>
+          <h1>Departures</h1>
+        </div>
+        <div>
+          <label for="route">Destination</label
+          ><select id="route"></select>
+        </div>
+      </div>
+      <div class="grid">
+        <section aria-label="Sailing list">
+          <div class="summary" role="status"></div>
+          <div id="trips"></div>
+        </section>
+        <aside aria-label="Selected sailing" aria-live="polite" id="detail"></aside>
+      </div>
+      <footer>
+        Sample timetable &nbsp; · &nbsp; All times local &nbsp; · &nbsp; Routes are illustrative
+      </footer>
     </main>
     <script type="module" src="./src/app.js"></script>
   </body>

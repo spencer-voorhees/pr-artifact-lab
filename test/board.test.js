@@ -1,11 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { parseTable } from '../src/schedule.js';
+import { createHash } from 'node:crypto';
+import { expandSchedule } from '../src/schedule.js';
 import { days, routes, clock, minutes } from '../src/routes.js';
 import { departures } from '../src/board.js';
 
-const trips = parseTable(readFileSync(new URL('../data/departures.csv', import.meta.url), 'utf8'));
+const trips = expandSchedule();
+
+test('all 1,686 weekday, route and time triples match the original timetable', () => {
+  // SHA-256 of the sorted day/route/minute lines parsed from the baseline CSV.
+  const canonical = trips
+    .map((t) => [t.day, t.route, t.minute].join('/'))
+    .sort()
+    .join('\n');
+  assert.equal(trips.length, 1686);
+  assert.equal(
+    createHash('sha256').update(canonical).digest('hex'),
+    '2eff529bd3917877dd8779e7b068708886b419f6b8cd550ee6b6318202185330',
+  );
+});
 
 test('each sailing has a known route, weekday and minute', () => {
   assert.ok(trips.length > 0);
