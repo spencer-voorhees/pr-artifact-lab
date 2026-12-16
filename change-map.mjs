@@ -1,4 +1,6 @@
+import { choice, label, active, controlsCSS } from './controls.mjs';
 import {
+  clock,
   oldTrips,
   newTrips,
   days,
@@ -68,12 +70,133 @@ for (const [key, records] of [
 const removed = cells.flatMap((c) => c.removed).length,
   added = cells.flatMap((c) => c.added).length;
 const total = statSum('added') + statSum('removed');
-const data = { days, routes, matrix, surfaces, total };
+let radios = '',
+  css = read('templates/common.css') + controlsCSS,
+  bar = '',
+  categories = '',
+  focus = '',
+  inspect = '';
+const colors = ['#075f62', '#41af97', '#4266ba', '#e4a049'];
+surfaces.forEach((s, i) => {
+  const id = 'area-' + i;
+  radios += choice('area', id, s.title, i === 0);
+  css += active(id, 'border-color:var(--color);box-shadow:inset 0 0 0 1px var(--color)');
+  css += '#' + id + ':checked ~ #focus .' + id + '{display:block}';
+  bar += '<span style="flex-grow:' + s.lines + ';background:' + colors[i] + '"></span>';
+  categories += label(
+    id,
+    s.title +
+      '<small>' +
+      number(s.lines) +
+      ' lines · ' +
+      ((100 * s.lines) / total).toFixed(1) +
+      '%</small>',
+    'style="--color:' + colors[i] + '"',
+  );
+  focus +=
+    '<section class="' +
+    id +
+    '"><p>' +
+    s.note +
+    '</p><details><summary>Show ' +
+    s.changed.length +
+    ' changed ' +
+    (s.changed.length === 1 ? 'file' : 'files') +
+    '</summary>' +
+    s.changed
+      .map(
+        (f) =>
+          '<div class="file"><code>' +
+          f.path +
+          '</code><span>+' +
+          number(f.added) +
+          ' &nbsp; −' +
+          number(f.removed) +
+          '</span></div>',
+      )
+      .join('') +
+    '</details></section>';
+});
+let grid = '<div></div>' + days.map((d) => '<span>' + d.slice(0, 3) + '</span>').join('');
+const max = Math.max(...cells.map((c) => c.b.length));
+routes.forEach((route, i) => {
+  grid += '<b>' + route.name + '</b>';
+  matrix[i].forEach((c, j) => {
+    const id = 'cell-' + i + '-' + j;
+    const mismatch = c.added.length + c.removed.length;
+    const text =
+      route.name + ' on ' + days[j] + ', ' + c.b.length + ' departures, ' + mismatch + ' changes';
+    radios += choice('line', id, text, i === 5 && j === 4);
+    css +=
+      active(id, 'background:#093e44;color:white') +
+      '#' +
+      id +
+      ':checked ~ #inspect .' +
+      id +
+      '{display:block}';
+    const color = 'hsl(164 49% ' + (98 - (35 * c.b.length) / max) + '%)';
+    grid += label(
+      id,
+      c.b.length + (mismatch ? '*' : ''),
+      'title="' + text + '" style="--cell:' + color + '"' + (mismatch ? ' class="problem"' : ''),
+    );
+    const bins = Array.from(
+      { length: 24 },
+      (_, h) => c.b.filter((t) => Math.floor(t / 60) === h).length,
+    );
+    const peak = Math.max(...bins, 1);
+    const chart = bins
+      .map(
+        (n, h) =>
+          '<i title="' +
+          clock(h * 60) +
+          ' · ' +
+          n +
+          ' departures" style="height:' +
+          (100 * n) / peak +
+          '%"></i>',
+      )
+      .join('');
+    const status = mismatch
+      ? c.removed.length + ' removed · ' + c.added.length + ' added'
+      : c.b.length + ' of ' + c.a.length + ' matched';
+    const times = c.b.filter((n) => n < 60).map(clock);
+    inspect +=
+      '<section class="' +
+      id +
+      '"><div class="pair"><h3>' +
+      route.name +
+      ' · ' +
+      days[j] +
+      '</h3><strong>' +
+      status +
+      '</strong></div>' +
+      '<div class="ticks">' +
+      chart +
+      '</div><div class="hours"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span></div>' +
+      '<p>Departures per hour. ' +
+      (times.length
+        ? 'The first hour includes ' + times.join(' and ') + '.'
+        : 'No departures in the first hour.') +
+      '</p>' +
+      '<details><summary>Compare exact times</summary><div class="times"><b>Original</b>' +
+      c.a.map(clock).join(' ') +
+      '<b>Proposed</b>' +
+      c.b.map(clock).join(' ') +
+      '</div></details></section>';
+  });
+});
 save(
   'change-map.html',
   page('map', {
-    css: read('templates/common.css'),
+    css,
     pair,
+    radios,
+    bar,
+    categories,
+    focus,
+    grid,
+    inspect,
     count: number(oldTrips.length),
     match: number(oldTrips.length - removed),
     removed,
@@ -82,6 +205,5 @@ save(
     fileCount: stats.length,
     ins: statSum('added'),
     del: number(statSum('removed')),
-    data: JSON.stringify(data),
   }),
 );

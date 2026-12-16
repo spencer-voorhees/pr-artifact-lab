@@ -8,13 +8,19 @@ Start with [the timetable rewrite](https://github.com/spencer-voorhees/pr-artifa
 | --- | --- | --- |
 | How much of this large diff affects passengers? | [Change map](https://github.com/spencer-voorhees/pr-artifact-lab/pull/1/artifacts/3) | Group Git line counts by concern, then pair each CSV record with exactly one generated sailing. Select a route and weekday to inspect the times. |
 | What actually moved on screen? | [Visual comparison](https://github.com/spencer-voorhees/pr-artifact-lab/pull/1/artifacts/2) | Capture both builds with Playwright in three states at two widths. Package all twelve images in one HTML document. |
-| Can I try the behavior myself? | [Board playground](https://github.com/spencer-voorhees/pr-artifact-lab/pull/1/artifacts/1) | Bundle the PR’s real app entry point, data and CSS. Three shortcuts set the same controls a passenger would use. |
+| Can I try the behavior myself? | [Board playground](https://github.com/spencer-voorhees/pr-artifact-lab/pull/1/artifacts/1) | Use Playwright to render the PR’s real board, route maps and tickets. Select a destination and a sailing using native controls. The full app with an arbitrary day and time is in the offline gallery. |
 | Can I repeat the checks? | [Passenger checks](https://github.com/spencer-voorhees/pr-artifact-lab/pull/1/artifacts/4) | Combine Node and browser results in Markdown and attach a captured screen. |
 | Where does a small logic fix matter? | [Midnight replay](https://github.com/spencer-voorhees/pr-artifact-lab/pull/2/artifacts/2) | Record both functions at every minute from 23:00 through 00:59 on all seven nights. Display the recorded rows beside the independently expected ones. |
 | What happened on the previous commit? | [Weekly regression report](https://github.com/spencer-voorhees/pr-artifact-lab/pull/2/artifacts/1) | Compare all 10,080 start minutes to a backward index of each sailing. Publish under the same name at the failing and passing commits. |
 | How can I see the failure quickly? | [Reproduction and video](https://github.com/spencer-voorhees/pr-artifact-lab/pull/2/artifacts/3) | Pair six synchronized screenshots, caption the steps, encode with FFmpeg and attach the video to Markdown. |
 
 The line counts measure diff size. The timetable comparison checks data parity. The time-window check tests behavior. Only the last one catches the midnight defect.
+
+## Reviewing on GitHub
+
+If you see markup, select the eye icon labeled **Preview** above a trusted artifact. The four HTML artifacts render their initial data and controls directly. The first versions populated these fields using script blocks that did not run in GitHub’s preview in Safari. Version 2 fixes this without requiring a browser setting change.
+
+The board offers the six destination filters, all departures, the service gap, Friday extras and a weekend view. Select a boat to update its arrival and map. In the visual comparison, choose **Wipe** and pick a divider position. On the replay, choose a weekday and use the time ribbon or **+1 min**. The published reports are snapshots associated with each PR’s head commit.
 
 ## Build locally
 
@@ -34,7 +40,7 @@ node verify.mjs "$board" "$night"
 node gallery.mjs "$board" "$night"
 ```
 
-Open **out/Wake.html** to explore the four interactive reports and the video offline. Each output folder also contains the Markdown reports, screenshots and raw browser results. The verification script exercises the HTML documents inside frames with scripts enabled and network requests blocked.
+Open **out/Wake.html** to explore the four interactive reports and the video offline. Each output folder also contains the Markdown reports, screenshots and raw browser results. The four documents published to GitHub use HTML controls and CSS. The verification script exercises each one in Chromium and WebKit with scripts disabled inside the frame and network requests blocked. The offline gallery includes the full app and clock playback, which use JavaScript.
 
 To reproduce the failing version of the regression report, run `node week.mjs origin/main ef606bd`. The fixed report is in the output folder for `bd6912f`. The baseline is `53b25cc`.
 

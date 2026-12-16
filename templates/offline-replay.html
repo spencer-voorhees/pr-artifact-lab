@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The missing night boats · Wake</title>
+<style>
+@@css@@
+:root { color-scheme:dark;--paper:#0d1b2b;--wash:#14283d;--line:#2c4458;--ink:#edf6ff;--muted:#acbfd1;--accent:#80eacb;--peach:#ffb292 }
+main {max-width:1000px}
+#panel{background:#142a40;border-radius:18px;border:1px solid #304b62;padding:20px 24px 16px;margin:20px 0 12px}
+#controls{gap:12px;align-items:center}
+#controls label{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+select{font-size:14px;background:var(--wash);color:var(--ink);border-color:#496177}
+#when{display:flex;align-items:center;gap:14px;margin:12px 0}
+#clock{font:600 clamp(44px,7vw,62px)/1.2 ui-monospace,Menlo,monospace;letter-spacing:-.06em}
+#window{color:var(--muted);font-size:14px}
+#window b{color:var(--accent);font-weight:620}
+#status{font-size:15px;color:var(--peach);font-weight:630}
+#status.good{color:var(--accent)}
+#panel button{display:inline-flex;background:#223e56;color:var(--ink);align-items:center;justify-content:center;padding:8px 12px;border-color:#48647d}
+#panel button:hover{border-color:var(--accent)}
+#rail{position:relative;min-height:37px;display:flex;align-items:center}
+#rail:before{content:"";position:absolute;inset:0 10px;pointer-events:none;background:repeating-linear-gradient(90deg,#a1bacb77 0px 1px,transparent 1px calc(100% / 23.8)) no-repeat center/100% 20px}
+#rail input{appearance:none;display:block;width:100%;position:relative;background:linear-gradient(to right,var(--accent) var(--end),#516b82 var(--end));height:6px;border-radius:5px;cursor:ew-resize;margin:0}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:21px;height:21px;border:4px solid #e3fff5;border-radius:50%;background:#04755c;box-shadow:0 1px 7px #0009}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:4px solid #e3fff5;border-radius:50%;background:#04755c}
+.scale{display:flex;justify-content:space-between;font:12px ui-monospace,monospace;color:var(--muted);margin-top:3px}
+.scale b{color:var(--ink)}
+.stops{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 16px}
+.stops button{background:var(--wash);border-radius:30px;font-size:13px}
+.stops [aria-pressed=true]{background:var(--accent);color:#0b2633;border-color:var(--accent)}
+#caption{font-size:14px;min-height:42px;color:#d4e3ec}
+.boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+article{border:1px solid var(--line);border-radius:14px;overflow:hidden;align-self:start}
+article .top{padding:16px 18px;background:#16283c;display:flex;align-items:center;justify-content:space-between;gap:5px}
+article h2{font-size:17px}
+article .top strong{font-size:26px}
+article:last-child .top{background:#153837;color:var(--accent)}
+.trip{min-height:54px;display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:6px;padding:9px 16px;border-top:1px solid var(--line);font-size:14px}
+.trip span{display:block;font-size:11px;color:var(--muted)}
+.trip em{font-size:13px;font-style:normal;color:var(--muted)}
+.trip b{font-size:16px}
+.missing{background:repeating-linear-gradient(125deg,#221f2a 0 5px,#29242e 5px 6px);color:#ddc0b6}
+.missing em{color:var(--peach);font-weight:650}
+.found{background:#102e32}
+.found em{color:var(--accent);font-weight:650}
+.zero{padding:20px}
+footer strong{color:var(--ink)}
+@media(max-width:680px){
+ #panel{padding:14px}
+ .boards{gap:8px}
+ article .top{padding:12px 10px}
+ article h2{font-size:15px}
+ article code{font-size:10px}
+ .trip{grid-template-columns:1fr auto;gap:2px;min-height:70px;padding:10px;font-size:13px}
+ .trip b{font-size:14px}
+ .trip span{display:inline;font-size:10px}
+ .trip em{grid-area:1/2;font-size:11px}
+ .trip div{grid-row:2;grid-column:span 2}
+ #panel button,.stops button{font-size:12px;padding:7px 9px}
+ #controls label{font-size:11px}
+ #window{font-size:12px}
+ #status{font-size:14px}
+ #panel select{font-size:12px}
+ .scale{font-size:10px}
+}
+</style>
+<main>
+<header><div class="eyebrow">Wake · Regression replay</div><code>@@pair@@</code></header>
+<h1>Where did the night boats go?</h1>
+<p>Move the clock across midnight. Both boards use the same timetable and should show every sailing less than 60 minutes away.</p>
+<section id="panel">
+<div class="pair" id="controls">
+<label>Evening of <select aria-label="Starting evening" id="day"></select></label>
+<div class="flex" style="gap:6px">
+<button id="back" aria-label="One minute earlier">−1 min</button>
+<button id="play">▶ Play</button>
+<button id="next" aria-label="One minute later">+1 min</button>
+</div>
+</div>
+<div class="pair">
+<div id="when"><strong id="clock"></strong><div id="window"></div></div>
+<div id="status" role="status"></div>
+</div>
+<div id="rail"><input id="minute" type="range" min="0" max="119" value="50" aria-label="Board clock from 23:00 to 00:59"></div>
+<div class="scale"><span>23:00</span><span>23:30</span><b>00:00</b><span>00:30</span><span>00:59</span></div>
+</section>
+<div class="stops">
+<button data-at="5">23:05 · At cutoff</button><button data-at="6">23:06 · First miss</button><button data-at="50">23:50 · Last boats</button><button data-at="60">00:00 · New day</button>
+</div>
+<p id="caption"></p>
+<div class="boards">
+<article><div class="top"><div><h2>Before</h2><code>@@from@@</code></div><strong id="numA"></strong></div><div id="old"></div></article>
+<article><div class="top"><div><h2>After</h2><code>@@to@@</code></div><strong id="numB"></strong></div><div id="new"></div></article>
+</div>
+<footer><strong>@@badA@@ incorrect windows before · @@badB@@ after.</strong> The replay uses recorded output from both revisions at each minute, across seven nights. Striped rows mark expected boats missing from the original display. An independent check starts at each sailing and works backward 59 minutes. The Weekly regression report covers all 10,080 start times.</footer>
+</main>
+<script>
+const {days,routes,frames}=@@data@@;
+@@script@@
+</script></html>

@@ -6,10 +6,10 @@
 :root{--colors:#155669}
 main{max-width:1040px}
 #surfaces{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:10px 0}
-#surfaces button{flex:1;min-width:135px;text-align:left;white-space:nowrap;padding:12px;border-radius:12px}
-#surfaces button:before{content:"";display:inline-block;width:10px;height:10px;margin-right:7px;background:var(--color);border-radius:3px}
-#surfaces button small{display:block;font-size:12px;font-weight:500;color:var(--muted);margin:3px 0 0 17px}
-#surfaces button[aria-pressed=true]{border-color:var(--color);box-shadow:inset 0 0 0 1px var(--color)}
+#surfaces label{font-size:13px;font-weight:620;border:1px solid var(--line);flex:1;min-width:135px;text-align:left;white-space:nowrap;padding:12px;border-radius:12px}
+#surfaces label:before{content:"";display:inline-block;width:10px;height:10px;margin-right:7px;background:var(--color);border-radius:3px}
+#surfaces label small{display:block;font-size:12px;font-weight:500;color:var(--muted);margin:3px 0 0 17px}
+
 #bar{display:flex;height:13px;gap:2px;border-radius:4px;overflow:hidden;margin-top:19px}
 #bar span{min-width:3px}
 #focus{padding:16px 18px;border-radius:12px;background:var(--wash);font-size:14px}
@@ -26,10 +26,10 @@ h2{margin:22px 0 6px}
 #grid{display:grid;grid-template-columns:minmax(106px,1.6fr) repeat(7,1fr);gap:5px;align-items:center}
 #grid b{font-size:13px}
 #grid span{text-align:center;font-size:12px;color:var(--muted)}
-#grid button{font-size:14px;line-height:1.25;border-radius:6px;padding:8px 1px;border:1px solid transparent;background:var(--cell);color:#133c40}
-#grid button[aria-pressed=true]{background:#093e44;color:white}
-#grid button:hover{border-color:var(--ink)}
-#grid button.problem{background:#fee4db;color:#872903;border-color:#b4552d}
+#grid label{text-align:center;font-weight:640;font-size:14px;line-height:1.25;border-radius:6px;padding:8px 1px;border:1px solid transparent;background:var(--cell);color:#133c40}
+
+#grid label:hover{border-color:var(--ink)}
+#grid label.problem{background:#fee4db;color:#872903;border-color:#b4552d}
 #inspect{border:1px solid var(--line);border-radius:14px;margin:18px 0 0;padding:17px}
 #inspect .pair{gap:5px}
 #inspect p{font-size:13px;margin-top:9px}
@@ -43,25 +43,27 @@ h2{margin:22px 0 6px}
 footer strong{color:var(--ink)}
 @media(max-width:610px){
  #grid{grid-template-columns:80px repeat(7,1fr);gap:3px}
- #grid b,#grid button,#grid span{font-size:11px}
+ #grid b,#grid label,#grid span{font-size:11px}
  #grid span{overflow:hidden}
- #grid button{padding:9px 0}
- #surfaces button{padding:8px 7px;font-size:12px;min-width:120px}
+ #grid label{padding:9px 0}
+ #surfaces label{padding:8px 7px;font-size:12px;min-width:120px}
  .totals{gap:6px}
  .totals div{display:block;font-size:12px}
  .totals strong{display:block;font-size:23px}
  #focus{padding:12px}
  #inspect{padding:12px}
 }
-@media(max-width:375px){#grid{grid-template-columns:65px repeat(7,1fr)}#grid span{font-size:10px}#surfaces button{min-width:110px}}
+@media(max-width:375px){#grid{grid-template-columns:65px repeat(7,1fr)}#grid span{font-size:10px}#surfaces label{min-width:110px}}
+#focus section,#inspect section{display:none}#surfaces label:hover{border-color:var(--color)}
 </style>
 <main>
 <header><div class="eyebrow">Wake · Change map</div><code>@@pair@@</code></header>
 <h1>Did any of the @@count@@ sailings move?</h1>
 <p>@@total@@ lines changed across @@fileCount@@ files (+@@ins@@, −@@del@@). Choose an area to see what deserves a closer look.</p>
-<div id="bar" aria-hidden="true"></div>
-<div id="surfaces" aria-label="Changes by area"></div>
-<div id="focus" aria-live="polite"></div>
+@@radios@@
+<div id="bar" aria-hidden="true">@@bar@@</div>
+<div id="surfaces" aria-label="Changes by area">@@categories@@</div>
+<div id="focus" aria-live="polite">@@focus@@</div>
 <h2>Original timetable vs. service rules</h2>
 <div class="totals">
 <div><strong>@@match@@</strong>Matched times</div>
@@ -69,57 +71,8 @@ footer strong{color:var(--ink)}
 <div><strong>@@added@@</strong>Added</div>
 </div>
 <p class="small">Choose a cell to inspect the departure times. Darker cells have more sailings. A changed schedule is marked with an asterisk.</p>
-<div id="grid" style="margin-top:12px"></div>
-<div id="inspect" aria-live="polite"></div>
+<div id="grid" style="margin-top:12px">@@grid@@</div>
+<div id="inspect" aria-live="polite">@@inspect@@</div>
 <footer><strong>What this proves.</strong> Each departure in the original CSV is paired once with a generated departure by route, weekday and minute. Moving a sailing would count as a removal and an addition. Identical timetables can still produce an incorrect board. PR #2 demonstrates the midnight case.</footer>
 </main>
-<script>
-const {days,routes,matrix,surfaces,total}=@@data@@;
-const q=s=>document.querySelector(s);
-const colors=['#075f62','#41af97','#4266ba','#e4a049'];
-const fmt=n=>n.toLocaleString('en-US');
-const clock=n=>[Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':');
-function focusOn(index){
-  const item=surfaces[index];
-  for(const [i,b] of Array.from(q('#surfaces').children).entries())b.setAttribute('aria-pressed',i===index);
-  q('#focus').innerHTML='<p>'+item.note+'</p><details><summary>Show '+item.changed.length+' changed '+(item.changed.length===1?'file':'files')+'</summary>'+
-    item.changed.map(f=>'<div class="file"><code>'+f.path+'</code><span>+'+fmt(f.added)+' &nbsp; −'+fmt(f.removed)+'</span></div>').join('')+'</details>';
-}
-surfaces.forEach((item,i)=>{
-  const block=document.createElement('span');block.style.flexGrow=item.lines;block.style.backgroundColor=colors[i];q('#bar').append(block);
-  const button=document.createElement('button');button.style.setProperty('--color',colors[i]);
-  button.innerHTML=item.title+'<small>'+fmt(item.lines)+' lines · '+(item.lines/total*100).toFixed(1)+'%</small>';
-  button.onclick=()=>focusOn(i);q('#surfaces').append(button);
-});
-focusOn(0);
-const grid=q('#grid');
-grid.innerHTML='<div></div>'+days.map(d=>'<span>'+d.slice(0,3)+'</span>').join('');
-const max=Math.max(...matrix.flat().map(c=>c.b.length));
-routes.forEach((r,i)=>{
-  const title=document.createElement('b');title.textContent=r.name;grid.append(title);
-  matrix[i].forEach((c,j)=>{
-    const button=document.createElement('button');
-    const mismatch=c.added.length+c.removed.length;
-    button.textContent=c.b.length+(mismatch?'*':'');
-    button.setAttribute('aria-label',r.name+' on '+days[j]+', '+c.b.length+' departures, '+mismatch+' changes');
-    button.dataset.id=i+'-'+j;
-    button.style.setProperty('--cell','hsl(164 49% '+(98-35*c.b.length/max)+'%)');
-    button.classList.toggle('problem',!!mismatch);
-    button.onclick=()=>inspect(i,j);grid.append(button);
-  });
-});
-function inspect(i,j){
-  const c=matrix[i][j];
-  for(const b of grid.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.id===i+'-'+j);
-  const bins=Array.from({length:24},(_,h)=>c.b.filter(t=>Math.floor(t/60)===h).length);
-  const peak=Math.max(...bins,1);
-  const chart=bins.map((n,h)=>'<i title="'+clock(h*60)+' · '+n+' departures" style="height:'+100*n/peak+'%"></i>').join('');
-  const status=c.removed.length+c.added.length?c.removed.length+' removed · '+c.added.length+' added':c.b.length+' of '+c.a.length+' matched';
-  const times=c.b.filter(n=>n<60).map(clock);
-  q('#inspect').innerHTML='<div class="pair"><h3>'+routes[i].name+' · '+days[j]+'</h3><strong>'+status+'</strong></div>'+
-    '<div class="ticks">'+chart+'</div><div class="hours"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span></div>'+
-    '<p>Departures per hour. '+(times.length?'The first hour includes '+times.join(' and ')+'.':'No departures in the first hour.')+'</p>'+
-    '<details><summary>Compare exact times</summary><div class="times"><b>Original</b>'+c.a.map(clock).join(' ')+'<b>Proposed</b>'+c.b.map(clock).join(' ')+'</div></details>';
-}
-inspect(5,4);
-</script></html>
+</html>

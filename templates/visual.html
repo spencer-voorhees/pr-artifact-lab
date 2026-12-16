@@ -4,77 +4,46 @@
 <title>Before and after · Pier 8</title>
 <style>
 @@css@@
-main{max-width:1050px}
-#review{padding:15px 16px;border:1px solid var(--line);border-radius:14px;background:var(--wash)}
-#review p{font-size:14px}
-#review strong{color:var(--ink)}
-.tools{gap:8px;margin:16px auto 10px}
-.tools button{font-size:12px;min-height:34px;padding:6px 12px}
-.tools button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
-.tools span{margin-left:auto;font-size:12px;color:var(--muted)}
-figure{--pos:44%;margin:auto;position:relative;isolation:isolate;width:100%;aspect-ratio:1100/850;overflow:hidden;border:1px solid #c4d1d7;border-radius:14px;box-shadow:0 8px 24px #102f4512;user-select:none}
-figure.phone{max-width:342px;aspect-ratio:390/844}
-figure img{position:absolute;inset:0;height:100%;width:100%;pointer-events:none}
-#left{clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
-#handle{position:absolute;inset:0 auto 0 var(--pos);width:3px;transform:translateX(-50%);background:#149583;box-shadow:0 0 0 1px #ffffffb8;pointer-events:none}
-#handle b{position:absolute;top:43%;left:50%;display:grid;place-items:center;color:white;border:2px solid white;background:#06685e;border-radius:50%;font:700 24px system-ui;transform:translate(-50%,-50%);width:42px;height:42px;box-shadow:0 4px 20px #102f4533}
-#scrub{position:absolute;top:0;left:-10px;margin:0;width:calc(100% + 20px);height:100%;opacity:0;cursor:ew-resize;touch-action:pan-y}
-figure:focus-within{outline:3px solid #368ee2;outline-offset:3px}
-@media(max-width:540px){.tools span{display:none}.tools{justify-content:center}#review{padding:12px}#review p{font-size:13px}}
+main{max-width:1240px}
+nav{margin:16px 0 12px}
+#note{border-left:3px solid #2d9986;background:var(--wash);padding:10px 14px;margin-bottom:14px}
+#note p{display:none;max-width:none;font-size:14px}
+#note b{color:var(--ink)}
+.shot{display:none;margin:auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.phone{max-width:794px}
+figure{min-width:0}
+figcaption{font-weight:650;font-size:13px;margin-bottom:7px;color:var(--muted)}
+.new figcaption{color:var(--accent)}
+img{display:block;width:100%;border:1px solid #cad6dc;border-radius:10px;box-shadow:0 4px 14px #102f4510}
+#head:checked ~ .views .old,#base:checked ~ .views .new{display:none}
+#head:checked ~ .views .shot,#base:checked ~ .views .shot{grid-template-columns:1fr}
+#head:checked ~ .views .phone,#base:checked ~ .views .phone,#wipe:checked ~ .views .phone{max-width:390px}
+#slider,.edge{display:none}
+#wipe:checked ~ #slider{display:block;margin:12px auto;max-width:720px}
+#scale{display:flex;gap:3px;height:34px;align-items:center}
+#scale label{flex:1;border-radius:4px;height:20px;background:#bcdcd9}
+#scale label:hover{background:var(--accent)}
+#wipe:checked ~ .views .shot{grid-template-columns:1fr;position:relative;overflow:hidden}
+#wipe:checked ~ .views figcaption{display:none}
+#wipe:checked ~ .views .old{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--divider)) 0 0);z-index:1}
+#wipe:checked ~ .views .edge{display:block;position:absolute;left:var(--divider);inset-block:0;width:3px;background:var(--accent);box-shadow:0 0 0 1px white;z-index:2}
+@media(max-width:670px){.shot{grid-template-columns:1fr}.group{max-width:100%}.phone{max-width:390px}nav{gap:8px}#note p{font-size:13px}}
 </style>
 <main>
 <header><div class="eyebrow">Wake · Visual review</div><code>@@pair@@</code></header>
 <h1>What changed at Pier 8?</h1>
-<p>Drag the divider to reveal the original board on the left and the proposed board on the right.</p>
+<p>Choose a scenario and screen size. Select Before or After to inspect a single full-size capture.</p>
+@@inputs@@
 <nav>
-<div class="group" aria-label="Scenario" id="state">
-<button data-value="start">Departures</button><button data-value="filter">Glass Island</button><button data-value="empty">Service gap</button>
-</div>
-<div class="group" aria-label="Viewport" id="device">
-<button data-value="desktop">Desktop</button><button data-value="phone">Phone</button></div>
+<div class="group" aria-label="Scenario">@@scene@@</div>
+<div class="group" aria-label="Screen">@@size@@</div>
+<div class="group" aria-label="View">@@mode@@</div>
 </nav>
-<div id="review" role="status"><p id="note"></p></div>
-<div class="tools flex">
-<button data-pos="100">Before</button><button data-pos="44">Split</button><button data-pos="0">After</button><span id="size"></span>
+<div id="note" role="status">@@captions@@</div>
+<div id="slider">
+<div class="pair small"><b>Before on the left</b><span>Choose a divider position</span><b>After on the right</b></div>
+<div id="scale">@@steps@@</div>
 </div>
-<figure>
-<img id="right" alt="Proposed board"><img id="left" alt="Original board">
-<div id="handle" aria-hidden="true"><b>↔</b></div>
-<input id="scrub" aria-label="Original board visible" type="range" min="0" max="100" value="44">
-</figure>
-<footer>Captured in Chromium from both Git revisions with the same Monday timetable. The Glass Island filter and trip selection are available only on the proposed board. Open Board playground to interact with the app.</footer>
-</main>
-<script>
-const shots=@@shots@@;
-const notes={
-start:'<strong>Monday, 08:10.</strong> Both versions return 14 sailings in the same order. The first selection now shows an 18-minute crossing from gate A. On a phone the map moves above the list.',
-filter:'<strong>Monday, 08:10.</strong> Only the 08:15 and 08:45 Glass Island departures remain on the new board. The selected 08:45 boat will arrive at 09:17. Check that the 08:15 South Quay boat is gone.',
-empty:'<strong>Monday, 02:00.</strong> No ferry departs in the next hour. The empty table becomes a message with a way forward. The previous map and sailing details disappear.'
-};
-const q=s=>document.querySelector(s);
-let state='start',device=window.innerWidth<620?'phone':'desktop';
-function render(){
-  for(const [group,current] of [['state',state],['device',device]]){
-    for(const b of document.querySelectorAll('#'+group+' button')) b.setAttribute('aria-pressed',b.dataset.value===current);
-  }
-  q('figure').classList.toggle('phone',device==='phone');
-  q('#size').textContent=device==='phone'?'390 × 844 px':'1,100 × 850 px';
-  q('#note').innerHTML=notes[state];
-  const [left,right]=shots[device+state];
-  q('#left').src=left;q('#right').src=right;
-  q('#left').alt='Original '+device+' view. '+q('#note').textContent;
-  q('#right').alt='Proposed '+device+' view. '+q('#note').textContent;
-}
-function move(){
-  const n=Number(q('#scrub').value);
-  q('figure').style.setProperty('--pos',n+'%');
-  q('#scrub').setAttribute('aria-valuetext',n+' percent before, '+(100-n)+' percent after');
-  q('#handle').hidden=n===0||n===100;
-  for(const b of document.querySelectorAll('[data-pos]')) b.setAttribute('aria-pressed',Number(b.dataset.pos)===(n===0||n===100?n:44));
-}
-for(const b of document.querySelectorAll('#state button')) b.onclick=()=>{state=b.dataset.value;render()};
-for(const b of document.querySelectorAll('#device button')) b.onclick=()=>{device=b.dataset.value;render()};
-for(const b of document.querySelectorAll('[data-pos]')) b.onclick=()=>{q('#scrub').value=b.dataset.pos;move()};
-q('#scrub').oninput=move; render();move();
-</script>
-</html>
+<div class="views">@@pictures@@</div>
+<footer>Actual Chromium captures at 1,100 × 850 and 390 × 844. Each pair uses the same Monday timetable. The original board has no destination filter.</footer>
+</main></html>

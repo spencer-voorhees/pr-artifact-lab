@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wake · Board playground</title>
+<style>
+@@css@@
+.scene,aside{display:none}
+.bar{justify-content:space-between}
+.bar small{font-size:13px;color:#b5ddd5;font-weight:600}
+.title{align-items:center;margin:22px 0 10px}
+.title h1{font-size:clamp(27px,4vw,38px)}
+.hint{margin:0 0 14px;color:#49626e;font-size:14px}
+nav{display:flex;gap:5px;flex-wrap:wrap}
+nav label,.reset{font-size:13px;font-weight:600;color:#12384a;background:white;border:1px solid var(--border);padding:8px 9px;border-radius:20px}
+nav label:hover,.reset:hover{border-color:#007864}
+.reset{border-color:#a5c4bb;background:#e5f6f0;color:#075f53}
+.reset:active{background:#b8ecde}
+.period{font-size:14px;font-weight:650;color:var(--sea);margin:18px 0 10px}
+aside{align-items:stretch}
+@media(max-width:600px){.bar small{font-size:11px}nav label{font-size:12px;padding:7px 10px}.hint{font-size:13px}.title{margin:16px 0 8px}nav{gap:5px}}
+</style>
+<body>
+<header><div class="bar">@@brand@@<small>Board playground &nbsp; · &nbsp; @@revision@@</small></div></header>
+<main>
+<form>
+<div class="title"><div><div class="kicker">FROM PIER 8</div><h1>Departures</h1></div><button class="reset" type="reset">Reset</button></div>
+<p class="hint">Choose a destination, then select a sailing to see its crossing. Try Glass Island at 08:45.</p>
+@@inputs@@
+<nav aria-label="Destinations and sample times">@@filters@@</nav>
+@@windows@@
+</form>
+<footer>These views were captured from the PR build. The first seven choices use Monday at 08:10. The other three show the overnight gap, Friday service and weekend schedule.</footer>
+</main>
+</body></html>

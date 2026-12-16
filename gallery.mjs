@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const [, , board, night] = process.argv;
-const sources = ['change-map', 'comparison', 'board', 'midnight'].map((name, i) =>
+const sources = ['change-map', 'comparison', 'full-app', 'offline-replay'].map((name, i) =>
   readFileSync(resolve(i === 3 ? night : board, name + '.html'), 'base64'),
 );
 const movie = readFileSync(resolve(night, 'midnight.mp4'), 'base64');
